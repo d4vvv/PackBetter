@@ -63,6 +63,18 @@ export async function getTripById(userId: string, tripId: string): Promise<Trip 
   return mapTrip(data as TripRow);
 }
 
+export async function deleteTrip(userId: string, tripId: string): Promise<void> {
+  const { error } = await supabase
+    .from("trips")
+    .delete()
+    .eq("id", tripId)
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 export async function createTrip(input: CreateTripInput): Promise<Trip> {
   const { data, error } = await supabase
     .from("trips")

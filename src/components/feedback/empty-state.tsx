@@ -7,7 +7,7 @@ type EmptyStateProps = {
 
 export function EmptyState({ title, description }: EmptyStateProps) {
   return (
-    <Card isBordered className="mt-3">
+    <Card className="mt-3">
       <CardBody>
         <Text weight="semibold">{title}</Text>
         {description ? (

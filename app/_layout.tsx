@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ActivityIndicator, LogBox, View } from "react-native";
+import { ActivityIndicator, Appearance, LogBox, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { AetherProvider, useInterFonts } from "@byarcadia-app/aether";
 
@@ -14,6 +14,8 @@ import { useSession, SessionProvider } from "@/providers/session-provider";
 import "../global.css";
 
 LogBox.ignoreLogs(["[Reanimated]"]);
+
+Appearance.setColorScheme("dark");
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.error,
@@ -45,7 +47,14 @@ function RootNavigation() {
     );
   }
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: "#0A0A0A" },
+      }}
+    />
+  );
 }
 
 export default function RootLayout() {

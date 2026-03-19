@@ -96,7 +96,7 @@ export function PlaceAutocomplete({
           returnKeyType="search"
         >
           <TextFieldInputStartContent>
-            <IconSymbol name="mappin.and.ellipse" size={18} color="muted" />
+            <IconSymbol name="mappin.and.ellipse" size={18} colorScheme="muted-foreground" />
           </TextFieldInputStartContent>
         </TextFieldInput>
       </TextField>
@@ -124,7 +124,7 @@ export function PlaceAutocomplete({
               >
                 <HStack className="items-center gap-3">
                   <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                    <IconSymbol name="mappin" size={14} color="primary" />
+                    <IconSymbol name="mappin" size={14} colorScheme="primary" />
                   </View>
                   <VStack className="flex-1">
                     <Text weight="medium" numberOfLines={1}>

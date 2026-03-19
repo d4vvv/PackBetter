@@ -1,0 +1,60 @@
+diff --git a/ios/RNSScreenStack.mm b/ios/RNSScreenStack.mm
+index e37e40ab0aa83d46709a75b0fc0f7234da63cdd3..c225e8e525bcd9abbf8a8558e896a2110647d5c0 100644
+--- a/ios/RNSScreenStack.mm
++++ b/ios/RNSScreenStack.mm
+@@ -59,6 +59,12 @@ @interface RNSScreenStackView () <
+ 
+ @implementation RNSNavigationController
+ 
++- (void)viewDidLoad
++{
++  [super viewDidLoad];
++  self.view.backgroundColor = [UIColor clearColor];
++}
++
+ #if !TARGET_OS_TV
+ - (UIViewController *)childViewControllerForStatusBarStyle
+ {
+diff --git a/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm b/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm
+index fc6257e36e7bff3e07c070201976f552b7defe07..0fbb933950ae2678b61982f7615d441c95f7a1b2 100644
+--- a/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm
++++ b/ios/bottom-tabs/host/RNSBottomTabsHostComponentView.mm
+@@ -114,7 +114,7 @@ - (void)resetProps
+ #endif
+   _tabBarTintColor = nil;
+ #if !TARGET_OS_TV
+-  _nativeContainerBackgroundColor = [UIColor systemBackgroundColor];
++  _nativeContainerBackgroundColor = [UIColor clearColor];
+ #else // !TARGET_OS_TV
+   _nativeContainerBackgroundColor = nil;
+ #endif // !TARGET_OS_TV
+@@ -319,7 +319,7 @@ - (void)updateProps:(const facebook::react::Props::Shared &)props
+     _nativeContainerBackgroundColor = RCTUIColorFromSharedColor(newComponentProps.nativeContainerBackgroundColor);
+ #if !TARGET_OS_TV
+     if (_nativeContainerBackgroundColor == nil) {
+-      _nativeContainerBackgroundColor = [UIColor systemBackgroundColor];
++      _nativeContainerBackgroundColor = [UIColor clearColor];
+     }
+ #endif // !TARGET_OS_TV
+ 
+@@ -507,7 +507,7 @@ - (void)setNativeContainerBackgroundColor:(UIColor *_Nullable)nativeContainerBac
+   _nativeContainerBackgroundColor = nativeContainerBackgroundColor;
+ #if !TARGET_OS_TV
+   if (_nativeContainerBackgroundColor == nil) {
+-    _nativeContainerBackgroundColor = [UIColor systemBackgroundColor];
++    _nativeContainerBackgroundColor = [UIColor clearColor];
+   }
+ #endif // !TARGET_OS_TV
+ 
+diff --git a/ios/gamma/stack/host/RNSStackController.swift b/ios/gamma/stack/host/RNSStackController.swift
+index 70e0cf6fab6c8e0026ff894a9cd890fa0b0e20c8..95cfc607c4db89fc07f2b389297b0fd15325095e 100644
+--- a/ios/gamma/stack/host/RNSStackController.swift
++++ b/ios/gamma/stack/host/RNSStackController.swift
+@@ -9,6 +9,7 @@ public class RNSStackController: UINavigationController, ReactMountingTransactio
+   @objc public required init(stackHostComponentView: RNSStackHostComponentView) {
+     self.stackHostComponentView = stackHostComponentView
+     super.init(nibName: nil, bundle: nil)
++    self.view.backgroundColor = .clear
+   }
+ 
+   required init?(coder aDecoder: NSCoder) {

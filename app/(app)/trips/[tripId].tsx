@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, LayoutAnimation, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import {
-  Button,
   Caption,
   Card,
   CardBody,
@@ -26,9 +25,17 @@ import {
 } from "@/features/packing/repository";
 import { generateAndSavePackingListForTrip } from "@/features/packing/service";
 import { getTripById } from "@/features/trips/repository";
-import { TRIP_GRADIENTS } from "@/lib/theme";
+import {
+  TRIP_EMOJI,
+  TRIP_GRADIENTS,
+  TRIP_TAGLINE,
+  daysUntil,
+  formatDateRange,
+  tripDurationDays,
+} from "@/lib/theme";
 import { fetchWeatherForTrip } from "@/features/weather/service";
 import type { WeatherSummary } from "@/features/weather/types";
+import { ScreenGradient } from "@/components/screen-gradient";
 import { SwipeableRow } from "@/components/swipeable-row";
 import { useSession } from "@/providers/session-provider";
 import type { PackingItem, Trip } from "@/types/domain";
@@ -49,13 +56,192 @@ function sfNameForCondition(condition: string): string {
   return WEATHER_ICONS[condition] ?? "cloud.fill";
 }
 
+const CATEGORY_EMOJI: Record<string, string> = {
+  clothing: "👕",
+  toiletries: "🧴",
+  electronics: "🔌",
+  documents: "📄",
+  gear: "🎒",
+  accessories: "🕶️",
+  other: "📦",
+};
+
+function PackingProgress({
+  packed,
+  total,
+}: {
+  packed: number;
+  total: number;
+}) {
+  if (total === 0) return null;
+  const pct = Math.round((packed / total) * 100);
+  const isComplete = packed === total;
+
+  return (
+    <Card>
+      <CardBody>
+        <HStack className="items-center justify-between">
+          <HStack className="items-center gap-2">
+            <View className="h-8 w-8 items-center justify-center rounded-lg bg-primary/15">
+              <Text className="text-sm">
+                {isComplete ? "🎉" : "📦"}
+              </Text>
+            </View>
+            <VStack>
+              <Text weight="bold" variant="subhead">
+                {isComplete ? "All packed!" : "Packing progress"}
+              </Text>
+              <Caption color="muted">
+                {packed} of {total} items
+              </Caption>
+            </VStack>
+          </HStack>
+          <Text weight="bold" color="primary" variant="subhead">
+            {pct}%
+          </Text>
+        </HStack>
+        <View className="mt-3 h-2 overflow-hidden rounded-full bg-surface-secondary">
+          <View style={{ width: `${pct}%` }}>
+            <LinearGradient
+              colors={isComplete ? ["#4CAF50", "#66BB6A"] : ["#F2994A", "#EB5757"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              className="h-2 rounded-full"
+            />
+          </View>
+        </View>
+      </CardBody>
+    </Card>
+  );
+}
+
+function AnimatedPackingItem({
+  item,
+  isToggling,
+  catEmoji,
+  onToggle,
+  onDelete,
+}: {
+  item: PackingItem;
+  isToggling: boolean;
+  catEmoji: string;
+  onToggle: () => void;
+  onDelete: () => void;
+}) {
+  const cardScale = useRef(new Animated.Value(1)).current;
+  const packedAnim = useRef(new Animated.Value(item.isPacked ? 1 : 0)).current;
+  const isFirstRender = useRef(true);
+
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+
+    const packed = item.isPacked;
+
+    Animated.sequence([
+      Animated.timing(cardScale, {
+        toValue: 0.993,
+        duration: 120,
+        useNativeDriver: true,
+      }),
+      Animated.timing(cardScale, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    Animated.timing(packedAnim, {
+      toValue: packed ? 1 : 0,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  }, [item.isPacked, cardScale, packedAnim]);
+
+  return (
+    <SwipeableRow onDelete={onDelete}>
+      <Animated.View style={{ transform: [{ scale: cardScale }] }}>
+        <Pressable disabled={isToggling} onPress={onToggle}>
+          <Card>
+            <Animated.View
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                borderRadius: 16,
+                backgroundColor: "rgba(240, 140, 40, 0.12)",
+                opacity: packedAnim,
+              }}
+              pointerEvents="none"
+            />
+            <CardBody>
+              <HStack className="items-center justify-between">
+                <HStack className="flex-1 items-center gap-3">
+                  <View className="h-9 w-9 items-center justify-center rounded-lg">
+                    <View className="absolute inset-0 rounded-lg bg-surface-secondary" />
+                    <Animated.View
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        borderRadius: 8,
+                        backgroundColor: "rgba(240, 140, 40, 0.3)",
+                        opacity: packedAnim,
+                      }}
+                    />
+                    <Text className="text-sm">{catEmoji}</Text>
+                  </View>
+                  <VStack className="flex-1">
+                    <Text
+                      weight="medium"
+                      color={item.isPacked ? "primary" : "default"}
+                      className={item.isPacked ? "line-through" : ""}
+                    >
+                      {item.itemName}
+                      {item.quantity > 1 ? ` ×${item.quantity}` : ""}
+                    </Text>
+                    <Caption color={item.isPacked ? "primary" : "muted"}>
+                      {item.isPacked ? "Packed" : item.weatherTag ?? "other"}
+                    </Caption>
+                  </VStack>
+                </HStack>
+                {isToggling ? (
+                  <Skeleton className="h-6 w-6 rounded-full" />
+                ) : (
+                  <IconSymbol
+                    name={
+                      item.isPacked
+                        ? "checkmark.circle.fill"
+                        : "circle"
+                    }
+                    size={24}
+                    colorScheme={
+                      item.isPacked ? "primary" : "muted-foreground"
+                    }
+                  />
+                )}
+              </HStack>
+            </CardBody>
+          </Card>
+        </Pressable>
+      </Animated.View>
+    </SwipeableRow>
+  );
+}
+
 export default function TripDetailScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { session } = useSession();
   const [trip, setTrip] = useState<Trip | null>(null);
   const [packingItems, setPackingItems] = useState<PackingItem[]>([]);
   const [weather, setWeather] = useState<WeatherSummary | null>(null);
-  const [isLoadingWeather, setIsLoadingWeather] = useState(false);
+  const [isLoadingWeather, setIsLoadingWeather] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isGenerating, setIsGenerating] = useState(false);
   const [togglingItemIds, setTogglingItemIds] = useState<
@@ -65,8 +251,8 @@ export default function TripDetailScreen() {
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(
     null
   );
-  const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [newItemName, setNewItemName] = useState("");
+
   const packedCount = useMemo(
     () => packingItems.filter((item) => item.isPacked).length,
     [packingItems]
@@ -82,7 +268,6 @@ export default function TripDetailScreen() {
 
       setLoadErrorMessage(null);
       setActionErrorMessage(null);
-      setInfoMessage(null);
       setIsLoading(true);
       try {
         const [tripData, itemsData] = await Promise.all([
@@ -125,7 +310,7 @@ export default function TripDetailScreen() {
         );
         if (!cancelled) setWeather(result);
       } catch {
-        // Weather is non-critical — silently fail
+        // Weather is non-critical
       } finally {
         if (!cancelled) setIsLoadingWeather(false);
       }
@@ -137,41 +322,56 @@ export default function TripDetailScreen() {
     };
   }, [trip]);
 
-  async function handleGenerate() {
-    if (!session?.user.id || !trip) return;
+  const isGeneratingRef = useRef(false);
 
-    setActionErrorMessage(null);
-    setInfoMessage(null);
+  useEffect(() => {
+    if (
+      !session?.user.id ||
+      !trip ||
+      isLoading ||
+      isLoadingWeather ||
+      isGeneratingRef.current ||
+      packingItems.length > 0
+    )
+      return;
+
+    isGeneratingRef.current = true;
     setIsGenerating(true);
-    try {
-      const created = await generateAndSavePackingListForTrip(
-        session.user.id,
-        trip,
-        "smart",
-        weather
-      );
-      setPackingItems(created);
-      setInfoMessage("Packing list generated.");
-    } catch (error) {
-      setActionErrorMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not generate packing list."
-      );
-    } finally {
-      setIsGenerating(false);
-    }
-  }
+
+    generateAndSavePackingListForTrip(
+      session.user.id,
+      trip,
+      "smart",
+      weather
+    )
+      .then((created) => {
+        setPackingItems(created);
+      })
+      .catch((error: unknown) => {
+        setActionErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Could not generate packing list."
+        );
+      })
+      .finally(() => {
+        isGeneratingRef.current = false;
+        setIsGenerating(false);
+      });
+  }, [session?.user.id, trip, isLoading, isLoadingWeather, packingItems.length, weather]);
 
   async function handleDeleteItem(item: PackingItem) {
     if (!session?.user.id) return;
 
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     setPackingItems((current) => current.filter((i) => i.id !== item.id));
 
     try {
       await deletePackingItem({ userId: session.user.id, itemId: item.id });
     } catch (error) {
-      setPackingItems((current) => [...current, item].sort((a, b) => a.sortOrder - b.sortOrder));
+      setPackingItems((current) =>
+        [...current, item].sort((a, b) => a.sortOrder - b.sortOrder)
+      );
       setActionErrorMessage(
         error instanceof Error ? error.message : "Could not delete item."
       );
@@ -207,7 +407,6 @@ export default function TripDetailScreen() {
     const nextPacked = !item.isPacked;
 
     setActionErrorMessage(null);
-    setInfoMessage(null);
     setTogglingItemIds((current) => ({ ...current, [item.id]: true }));
     setPackingItems((current) =>
       current.map((candidate) =>
@@ -245,17 +444,29 @@ export default function TripDetailScreen() {
     }
   }
 
+  const tripGradientColors = trip
+    ? (() => {
+        const [c1, c2] = TRIP_GRADIENTS[trip.tripType] ?? TRIP_GRADIENTS.city;
+        const toRgba = (hex: string, a: number) => {
+          const r = parseInt(hex.slice(1, 3), 16);
+          const g = parseInt(hex.slice(3, 5), 16);
+          const b = parseInt(hex.slice(5, 7), 16);
+          return `rgba(${r},${g},${b},${a})`;
+        };
+        return [toRgba(c1, 0.18), toRgba(c2, 0.06), "transparent"] as const;
+      })()
+    : undefined;
+
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenGradient colors={tripGradientColors} />
       <ScrollView
         className="flex-1"
         contentContainerClassName="px-5 pb-24 pt-2"
       >
-        <Heading variant={1}>Trip Details</Heading>
-
         {isLoading ? (
           <VStack className="mt-6 gap-3">
-            <Skeleton className="h-48 w-full rounded-3xl" />
+            <Skeleton className="h-32 w-full rounded-2xl" />
             <Skeleton className="h-24 w-full rounded-2xl" />
             <Skeleton className="h-12 w-full rounded-2xl" />
           </VStack>
@@ -263,34 +474,76 @@ export default function TripDetailScreen() {
           <VStack className="mt-4 gap-2">
             <ErrorView isInvalid>{loadErrorMessage}</ErrorView>
             <Text variant="subhead" color="muted">
-              Go back to Trips and open the trip again.
+              Go back and try again.
             </Text>
           </VStack>
         ) : trip ? (
           <>
             {/* Trip header card */}
-            <LinearGradient
-              colors={TRIP_GRADIENTS[trip.tripType] ?? TRIP_GRADIENTS.city}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              className="mt-6 rounded-3xl p-5"
-            >
-              <Caption color="inherit" className="text-white/90">
-                {trip.destination}
-              </Caption>
-              <Heading variant={2} className="mt-2 text-white capitalize">
-                {trip.tripType} trip
-              </Heading>
-              <Text variant="subhead" className="mt-1 text-white/90">
-                {trip.startDate} to {trip.endDate}
-              </Text>
-            </LinearGradient>
+            <Card className="mt-2">
+              <CardBody>
+                <HStack className="items-start gap-4">
+                  <LinearGradient
+                    colors={TRIP_GRADIENTS[trip.tripType] ?? TRIP_GRADIENTS.city}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 16,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Text className="text-2xl">
+                      {TRIP_EMOJI[trip.tripType] ?? "✈️"}
+                    </Text>
+                  </LinearGradient>
+
+                  <VStack className="flex-1 gap-1">
+                    <Heading variant={2}>{trip.destination}</Heading>
+                    <Caption color="muted">
+                      {TRIP_TAGLINE[trip.tripType] ?? ""}
+                    </Caption>
+                  </VStack>
+
+                  {daysUntil(trip.startDate) >= 0 ? (
+                    <View className="rounded-lg bg-primary/15 px-2.5 py-1">
+                      <Caption weight="bold" color="primary">
+                        {daysUntil(trip.startDate) === 0
+                          ? "Today!"
+                          : daysUntil(trip.startDate) === 1
+                            ? "Tomorrow"
+                            : `${daysUntil(trip.startDate)}d`}
+                      </Caption>
+                    </View>
+                  ) : null}
+                </HStack>
+
+                <HStack className="mt-4 items-center gap-4">
+                  <HStack className="items-center gap-1.5">
+                    <IconSymbol name="calendar" size={13} colorScheme="primary" />
+                    <Caption color="muted">
+                      {formatDateRange(trip.startDate, trip.endDate)}
+                    </Caption>
+                  </HStack>
+                  <HStack className="items-center gap-1.5">
+                    <IconSymbol name="clock" size={13} colorScheme="primary" />
+                    <Caption color="muted">
+                      {tripDurationDays(trip.startDate, trip.endDate)} days
+                    </Caption>
+                  </HStack>
+                </HStack>
+              </CardBody>
+            </Card>
 
             {/* Weather card */}
-            <Card isBordered className="mt-4">
+            <Card className="mt-3">
               <CardHeader>
                 <HStack className="items-center gap-2">
-                  <IconSymbol name="cloud.sun.fill" size={18} color="primary" />
+                  <View className="h-7 w-7 items-center justify-center rounded-lg bg-secondary/15">
+                    <IconSymbol name="cloud.sun.fill" size={14} colorScheme="secondary" />
+                  </View>
                   <Caption weight="semibold" color="muted" className="uppercase tracking-wide">
                     Weather
                   </Caption>
@@ -306,7 +559,8 @@ export default function TripDetailScreen() {
                   <VStack className="gap-3">
                     <Text variant="subhead">{weather.description}</Text>
 
-                    {weather.source === "forecast" && weather.days.length > 0 ? (
+                    {weather.source === "forecast" &&
+                    weather.days.length > 0 ? (
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
@@ -323,25 +577,22 @@ export default function TripDetailScreen() {
                             <IconSymbol
                               name={sfNameForCondition(day.conditions)}
                               size={20}
-                              color="primary"
+                              colorScheme="primary"
                             />
                             <Caption color="muted">
-                              {Math.round(day.tempMin)}–{Math.round(day.tempMax)}°
+                              {Math.round(day.tempMin)}–
+                              {Math.round(day.tempMax)}°
                             </Caption>
                           </View>
                         ))}
                       </ScrollView>
                     ) : null}
 
-                    {weather.source === "inferred" ? (
-                      <Caption color="muted">
-                        Based on AI inference (trip is more than a week out)
-                      </Caption>
-                    ) : (
-                      <Caption color="muted">
-                        5-day forecast from OpenWeatherMap
-                      </Caption>
-                    )}
+                    <Caption color="muted">
+                      {weather.source === "inferred"
+                        ? "AI inference (trip is 5+ days out)"
+                        : "5-day forecast via OpenWeatherMap"}
+                    </Caption>
                   </VStack>
                 ) : (
                   <Text variant="subhead" color="muted">
@@ -351,44 +602,23 @@ export default function TripDetailScreen() {
               </CardBody>
             </Card>
 
-            <Button
-              className="mt-4"
-              isLoading={isGenerating}
-              onPress={handleGenerate}
-              haptics="medium"
-            >
-              {packingItems.length > 0 ? "Regenerate Packing List" : "Generate Packing List"}
-            </Button>
-
-            {infoMessage ? (
-              <Text variant="subhead" color="success" className="mt-3">
-                {infoMessage}
-              </Text>
-            ) : null}
             <ErrorView isInvalid={!!actionErrorMessage} className="mt-3">
               {actionErrorMessage}
             </ErrorView>
 
-            {/* Packing checklist */}
-            <VStack className="mt-7">
-              <HStack className="mb-3 items-center justify-between">
-                <Caption
-                  weight="semibold"
-                  color="muted"
-                  className="uppercase tracking-wide"
-                >
-                  Packing Checklist
-                </Caption>
-                <Text variant="subhead" color="muted" weight="medium">
-                  {packedCount}/{packingItems.length} packed
-                </Text>
-              </HStack>
+            {/* Packing section */}
+            <VStack className="mt-5 gap-3">
+              <PackingProgress
+                packed={packedCount}
+                total={packingItems.length}
+              />
 
-              <HStack className="mb-3 items-center gap-2">
+              {/* Add item row */}
+              <HStack className="items-center gap-2">
                 <TextInput
                   className="flex-1 rounded-xl border border-border bg-surface-secondary px-4 py-3 text-base text-foreground"
                   placeholder="Add an item…"
-                  placeholderTextColor="#9CA3AF"
+                  placeholderTextColor="#6B7280"
                   value={newItemName}
                   onChangeText={setNewItemName}
                   returnKeyType="done"
@@ -397,88 +627,69 @@ export default function TripDetailScreen() {
                 <Pressable
                   onPress={handleAddItem}
                   disabled={!newItemName.trim()}
-                  className={`h-11 w-11 items-center justify-center rounded-full ${
+                  className={`h-11 w-11 items-center justify-center rounded-xl ${
                     newItemName.trim() ? "bg-primary" : "bg-surface-secondary"
                   }`}
                 >
                   <IconSymbol
                     name="plus"
                     size={18}
-                    color={newItemName.trim() ? "primary-foreground" : "muted"}
+                    colorScheme={newItemName.trim() ? "primary-foreground" : "muted-foreground"}
                   />
                 </Pressable>
               </HStack>
 
-              {packingItems.length === 0 ? (
+              {isGenerating ? (
                 <Card>
                   <CardBody>
-                    <Text weight="semibold">No packing items yet.</Text>
-                    <Text variant="subhead" color="muted">
-                      Generate a list first.
-                    </Text>
+                    <VStack className="items-center py-8 gap-3">
+                      <ActivityIndicator size="large" color="#F08C28" />
+                      <Text weight="bold">Generating your list…</Text>
+                      <Text
+                        variant="subhead"
+                        color="muted"
+                        className="text-center"
+                      >
+                        Thinking about what you'll need.
+                      </Text>
+                    </VStack>
+                  </CardBody>
+                </Card>
+              ) : packingItems.length === 0 ? (
+                <Card>
+                  <CardBody>
+                    <VStack className="items-center py-6 gap-3">
+                      <Text className="text-4xl">🎒</Text>
+                      <Text weight="bold">No items yet</Text>
+                      <Text
+                        variant="subhead"
+                        color="muted"
+                        className="text-center"
+                      >
+                        Add items manually using the field above.
+                      </Text>
+                    </VStack>
                   </CardBody>
                 </Card>
               ) : (
                 <VStack className="gap-2">
-                  {packingItems.map((item) => (
-                    <SwipeableRow
-                      key={item.id}
-                      onDelete={() => handleDeleteItem(item)}
-                    >
-                      <Pressable
-                        disabled={Boolean(togglingItemIds[item.id])}
-                        onPress={() => handleTogglePacked(item)}
-                      >
-                        <Card
-                          isBordered
-                          className={
-                            item.isPacked
-                              ? "border-success/30 bg-success/5"
-                              : ""
-                          }
-                        >
-                          <CardBody>
-                            <HStack className="items-center justify-between">
-                              <VStack>
-                                <Text
-                                  weight="medium"
-                                  color={item.isPacked ? "success" : "default"}
-                                  className={
-                                    item.isPacked ? "line-through" : ""
-                                  }
-                                >
-                                  {item.itemName} x{item.quantity}
-                                </Text>
-                                <Caption
-                                  color={item.isPacked ? "success" : "muted"}
-                                >
-                                  {item.isPacked
-                                    ? "Packed"
-                                    : "Tap to mark packed"}
-                                </Caption>
-                              </VStack>
-                              {togglingItemIds[item.id] ? (
-                                <Skeleton className="h-6 w-6 rounded-full" />
-                              ) : (
-                                <IconSymbol
-                                  name={
-                                    item.isPacked
-                                      ? "checkmark.circle.fill"
-                                      : "circle"
-                                  }
-                                  size={24}
-                                  color={item.isPacked ? "success" : "muted"}
-                                />
-                              )}
-                            </HStack>
-                          </CardBody>
-                        </Card>
-                      </Pressable>
-                    </SwipeableRow>
-                  ))}
+                  {packingItems.map((item) => {
+                    const catEmoji =
+                      CATEGORY_EMOJI[item.weatherTag ?? "other"] ?? "📦";
+
+                    return (
+                      <AnimatedPackingItem
+                        key={item.id}
+                        item={item}
+                        isToggling={Boolean(togglingItemIds[item.id])}
+                        catEmoji={catEmoji}
+                        onToggle={() => handleTogglePacked(item)}
+                        onDelete={() => handleDeleteItem(item)}
+                      />
+                    );
+                  })}
                 </VStack>
               )}
-
             </VStack>
           </>
         ) : null}

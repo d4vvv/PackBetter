@@ -15,6 +15,7 @@ import {
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
 import { TRIP_GRADIENTS } from "@/lib/theme";
+import { ScreenGradient } from "@/components/screen-gradient";
 import { createTrip } from "@/features/trips/repository";
 import { useSession } from "@/providers/session-provider";
 import { TRIP_TYPES, type TravelMethod, type TripType } from "@/types/domain";
@@ -80,9 +81,10 @@ export default function CreateTripTypeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenGradient variant="warm" />
       <View className="flex-1 px-5 pt-2">
         <Pressable onPress={() => router.back()} className="mb-4 self-start">
-          <IconSymbol name="chevron.left" size={20} color="primary" />
+          <IconSymbol name="chevron.left" size={20} colorScheme="primary" />
         </Pressable>
 
         <VStack className="gap-2">
@@ -125,7 +127,7 @@ export default function CreateTripTypeScreen() {
                       <IconSymbol
                         name={TYPE_ICONS[type]}
                         size={20}
-                        color={isSelected ? "primary-foreground" : "muted"}
+                        colorScheme={isSelected ? "primary-foreground" : "muted-foreground"}
                       />
                     </View>
                     <VStack>
@@ -141,7 +143,7 @@ export default function CreateTripTypeScreen() {
                         <IconSymbol
                           name="checkmark.circle.fill"
                           size={24}
-                          color="primary-foreground"
+                          colorScheme="primary-foreground"
                         />
                       </View>
                     ) : null}

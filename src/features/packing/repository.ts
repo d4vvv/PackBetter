@@ -19,6 +19,26 @@ function mapPackingItem(row: PackingItemRow): PackingItem {
   };
 }
 
+export type PackingProgressMap = Record<string, { packed: number; total: number }>;
+
+export async function getPackingProgressByUser(userId: string): Promise<PackingProgressMap> {
+  const { data, error } = await supabase
+    .from("packing_items")
+    .select("trip_id, is_packed")
+    .eq("user_id", userId);
+
+  if (error) throw new Error(error.message);
+
+  const map: PackingProgressMap = {};
+  for (const row of data ?? []) {
+    const tripId = row.trip_id as string;
+    if (!map[tripId]) map[tripId] = { packed: 0, total: 0 };
+    map[tripId].total += 1;
+    if (row.is_packed) map[tripId].packed += 1;
+  }
+  return map;
+}
+
 export async function listPackingItemsByTrip(userId: string, tripId: string): Promise<PackingItem[]> {
   const { data, error } = await supabase
     .from("packing_items")

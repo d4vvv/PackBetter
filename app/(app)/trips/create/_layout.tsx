@@ -7,6 +7,7 @@ export default function CreateTripLayout() {
         headerShown: false,
         animation: "slide_from_right",
         gestureEnabled: true,
+        contentStyle: { backgroundColor: "#0A0A0A" },
       }}
     />
   );
