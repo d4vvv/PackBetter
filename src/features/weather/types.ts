@@ -1,4 +1,4 @@
-export type WeatherHint = "cold" | "mild" | "hot" | "rainy";
+export type WeatherHint = "freezing" | "cold" | "cool" | "mild" | "warm" | "hot" | "rainy";
 
 export type DayForecast = {
   date: string;

@@ -98,13 +98,13 @@ export default function CreateTripTravelScreen() {
                   className={`rounded-2xl border p-4 ${
                     isSelected
                       ? "border-primary bg-primary/10"
-                      : "border-white/[0.06] bg-white/[0.03]"
+                      : "border-black/[0.06] bg-white dark:border-white/[0.06] dark:bg-white/[0.03]"
                   }`}
                 >
                   <HStack className="items-center gap-3">
                     <View
                       className={`h-10 w-10 items-center justify-center rounded-full ${
-                        isSelected ? "bg-primary/20" : "bg-white/[0.06]"
+                        isSelected ? "bg-primary/20" : "bg-black/[0.04] dark:bg-white/[0.06]"
                       }`}
                     >
                       <IconSymbol

@@ -111,13 +111,13 @@ export default function CreateTripTypeScreen() {
                   className={`rounded-2xl border p-4 ${
                     isSelected
                       ? "border-primary bg-primary/10"
-                      : "border-white/[0.06] bg-white/[0.03]"
+                      : "border-black/[0.06] bg-white dark:border-white/[0.06] dark:bg-white/[0.03]"
                   }`}
                 >
                   <HStack className="items-center gap-3">
                     <View
                       className={`h-10 w-10 items-center justify-center rounded-full ${
-                        isSelected ? "bg-primary/20" : "bg-white/[0.06]"
+                        isSelected ? "bg-primary/20" : "bg-black/[0.04] dark:bg-white/[0.06]"
                       }`}
                     >
                       <IconSymbol
@@ -151,7 +151,7 @@ export default function CreateTripTypeScreen() {
               Anything specific? (optional)
             </Caption>
             <TextInput
-              className="min-h-[100px] rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-base text-foreground"
+              className="min-h-[100px] rounded-2xl border border-black/[0.08] bg-white px-4 py-3 text-base text-foreground dark:border-white/[0.08] dark:bg-white/[0.04]"
               placeholder="e.g. attending a wedding, bringing camera gear, need formal clothes…"
               placeholderTextColor="#6B7280"
               value={notes}

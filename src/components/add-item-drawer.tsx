@@ -167,10 +167,10 @@ export function AddItemDrawer({ visible, onClose, onAdd }: AddItemDrawerProps) {
 
         <RAnimated.View
           style={drawerStyle}
-          className="rounded-t-3xl border-t border-white/[0.08] bg-[#161616]/90"
+          className="rounded-t-3xl border-t border-black/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#161616]/90"
         >
           <View {...panResponder.panHandlers} className="px-5 pb-4 pt-3">
-            <View className="mb-4 h-1.5 w-12 self-center rounded-full bg-white/25" />
+            <View className="mb-4 h-1.5 w-12 self-center rounded-full bg-black/15 dark:bg-white/25" />
             <Text weight="bold" className="text-lg">
               Add Item
             </Text>
@@ -186,7 +186,7 @@ export function AddItemDrawer({ visible, onClose, onAdd }: AddItemDrawerProps) {
           >
             <TextInput
               ref={inputRef}
-              className="mt-2 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 py-3.5 text-base text-white"
+              className="mt-2 rounded-xl border border-black/[0.08] bg-gray-50 px-4 py-3.5 text-base text-foreground dark:border-white/[0.08] dark:bg-white/[0.04]"
               placeholder="Item name…"
               placeholderTextColor="#6B7280"
               value={itemName}
@@ -209,7 +209,7 @@ export function AddItemDrawer({ visible, onClose, onAdd }: AddItemDrawerProps) {
                     className={`flex-row items-center gap-2 rounded-full px-3.5 py-2.5 ${
                       isSelected
                         ? "border border-primary bg-primary/15"
-                        : "border border-white/[0.08] bg-white/[0.04]"
+                        : "border border-black/[0.08] bg-gray-50 dark:border-white/[0.08] dark:bg-white/[0.04]"
                     }`}
                   >
                     <Text className="text-sm">{cat.emoji}</Text>

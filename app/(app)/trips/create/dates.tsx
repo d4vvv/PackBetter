@@ -99,7 +99,7 @@ export default function CreateTripDatesScreen() {
             className={`flex-1 rounded-xl border px-4 py-3 ${
               phase === "start"
                 ? "border-primary bg-primary/10"
-                : "border-white/[0.1] bg-white/[0.04]"
+                : "border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-white/[0.04]"
             }`}
           >
             <Caption
@@ -129,7 +129,7 @@ export default function CreateTripDatesScreen() {
             className={`flex-1 rounded-xl border px-4 py-3 ${
               phase === "end"
                 ? "border-primary bg-primary/10"
-                : "border-white/[0.1] bg-white/[0.04]"
+                : "border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-white/[0.04]"
             }`}
           >
             <Caption

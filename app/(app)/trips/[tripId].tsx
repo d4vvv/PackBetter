@@ -29,6 +29,7 @@ import {
   Skeleton,
   Text,
   VStack,
+  useColorScheme,
 } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
@@ -51,6 +52,7 @@ import {
 import { fetchWeatherForTrip } from "@/features/weather/service";
 import type { WeatherSummary } from "@/features/weather/types";
 import { ScreenGradient } from "@/components/screen-gradient";
+import { lightCardShadow } from "@/lib/light-card-shadow";
 
 import { AddItemDrawer } from "@/components/add-item-drawer";
 import { useSession } from "@/providers/session-provider";
@@ -102,7 +104,7 @@ function PackingProgressBar({
   }));
 
   return (
-    <View className="h-2 overflow-hidden rounded-full bg-white/10">
+    <View className="h-2 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
       <RAnimated.View style={barStyle}>
         <LinearGradient
           colors={[...colors]}
@@ -116,10 +118,13 @@ function PackingProgressBar({
 }
 
 const WEATHER_TIPS: Record<string, string> = {
-  cold: "It's freezing! Focus on thermal layers and moisture-wicking fabrics.",
-  rainy: "Rain expected — pack waterproof layers and quick-dry clothing.",
-  hot: "It'll be warm! Pack light, breathable fabrics and sun protection.",
-  mild: "Mild weather ahead — layer up for flexibility between warm and cool.",
+  freezing: "Sub-zero temperatures! Pack heavy insulation, thermal base layers, and moisture-wicking fabrics.",
+  cold: "It'll be cold — bring a warm coat, layers, and don't forget gloves and a hat.",
+  cool: "Expect cool weather — a jacket and a few layers should keep you comfortable.",
+  mild: "Pleasant temperatures ahead — a light layer for mornings and evenings is all you need.",
+  warm: "It'll be warm! Pack breathable fabrics, sunglasses, and sunscreen.",
+  hot: "Expect heat — pack light, airy clothing, sun protection, and stay hydrated.",
+  rainy: "Rain expected — pack waterproof layers, an umbrella, and quick-dry clothing.",
 };
 
 const FILTER_OPTIONS = ["All Items", "Essentials", "Clothing", "Tech"] as const;
@@ -136,12 +141,14 @@ function AnimatedPackingItem({
   item,
   isToggling,
   catEmoji,
+  isDark,
   onToggle,
   onDelete,
 }: {
   item: PackingItem;
   isToggling: boolean;
   catEmoji: string;
+  isDark: boolean;
   onToggle: () => void;
   onDelete: () => void;
 }) {
@@ -198,7 +205,10 @@ function AnimatedPackingItem({
   return (
     <Animated.View style={{ transform: [{ scale: cardScale }] }}>
       <Pressable disabled={isToggling} onPress={onToggle} onLongPress={confirmDelete} delayLongPress={400}>
-        <View className="overflow-hidden rounded-2xl border border-white/[0.06] bg-[#161616]/90 px-4 py-3">
+        <View
+          className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white px-4 py-3 dark:border-white/[0.06] dark:bg-[#161616]/90"
+          style={isDark ? undefined : lightCardShadow}
+        >
             <Animated.View
               style={{
                 position: "absolute",
@@ -214,7 +224,7 @@ function AnimatedPackingItem({
             <HStack className="items-center justify-between">
               <HStack className="flex-1 items-center gap-3">
                 <View className="h-9 w-9 items-center justify-center rounded-lg">
-                  <View className="absolute inset-0 rounded-lg bg-white/[0.06]" />
+                  <View className="absolute inset-0 rounded-lg bg-black/[0.04] dark:bg-white/[0.06]" />
                   <Animated.View
                     style={{
                       position: "absolute",
@@ -481,6 +491,8 @@ export default function TripDetailScreen() {
     }
   }
 
+  const { isDarkTheme } = useColorScheme();
+
   const tripGradientColors = trip
     ? (() => {
         const [c1, c2] = TRIP_GRADIENTS[trip.tripType] ?? TRIP_GRADIENTS.city;
@@ -490,7 +502,9 @@ export default function TripDetailScreen() {
           const b = parseInt(hex.slice(5, 7), 16);
           return `rgba(${r},${g},${b},${a})`;
         };
-        return [toRgba(c1, 0.18), toRgba(c2, 0.06), "transparent"] as const;
+        const a1 = isDarkTheme ? 0.18 : 0.08;
+        const a2 = isDarkTheme ? 0.06 : 0.03;
+        return [toRgba(c1, a1), toRgba(c2, a2), "transparent"] as const;
       })()
     : undefined;
 
@@ -579,7 +593,10 @@ export default function TripDetailScreen() {
             </HStack>
 
             {/* Weather card */}
-            <View className="mt-5 rounded-2xl border border-white/[0.06] bg-[#161616]/90 p-4">
+            <View
+              className="mt-5 rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.06] dark:bg-[#161616]/90"
+              style={isDarkTheme ? undefined : lightCardShadow}
+            >
               {isLoadingWeather ? (
                 <VStack className="gap-2">
                   <Skeleton className="h-4 w-3/4 rounded-lg" />
@@ -653,7 +670,7 @@ export default function TripDetailScreen() {
                   className={`rounded-full px-4 py-2 ${
                     activeFilter === option
                       ? "bg-primary"
-                      : "border border-white/[0.1] bg-[#161616]/90"
+                      : "border border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-[#161616]/90"
                   }`}
                 >
                   <Text
@@ -739,6 +756,7 @@ export default function TripDetailScreen() {
                               item={item}
                               isToggling={Boolean(togglingItemIds[item.id])}
                               catEmoji={catEmoji}
+                              isDark={isDarkTheme}
                               onToggle={() => handleTogglePacked(item)}
                               onDelete={() => handleDeleteItem(item)}
                             />

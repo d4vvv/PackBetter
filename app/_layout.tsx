@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { ActivityIndicator, Appearance, LogBox, View } from "react-native";
+import { ActivityIndicator, LogBox, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
-import { AetherProvider, useInterFonts } from "@byarcadia-app/aether";
+import { AetherProvider, useInterFonts, useColorScheme } from "@byarcadia-app/aether";
 
 import {
   configureReanimatedLogger,
@@ -10,12 +10,11 @@ import {
 
 import { COLORS } from "@/lib/theme";
 import { useSession, SessionProvider } from "@/providers/session-provider";
+import { ThemeProvider } from "@/providers/theme-provider";
 
 import "../global.css";
 
 LogBox.ignoreLogs(["[Reanimated]"]);
-
-Appearance.setColorScheme("dark");
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.error,
@@ -24,6 +23,7 @@ configureReanimatedLogger({
 
 function RootNavigation() {
   const { session, isLoading } = useSession();
+  const { isDarkTheme } = useColorScheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -51,7 +51,9 @@ function RootNavigation() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: "#0A0A0A" },
+        contentStyle: {
+          backgroundColor: isDarkTheme ? "#0A0A0A" : "#F5F5F5",
+        },
       }}
     />
   );
@@ -77,9 +79,11 @@ export default function RootLayout() {
         },
       }}
     >
-      <SessionProvider>
-        <RootNavigation />
-      </SessionProvider>
+      <ThemeProvider>
+        <SessionProvider>
+          <RootNavigation />
+        </SessionProvider>
+      </ThemeProvider>
     </AetherProvider>
   );
 }

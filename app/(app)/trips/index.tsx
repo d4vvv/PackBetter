@@ -26,22 +26,24 @@ import {
 } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
+import { useColorScheme } from "@byarcadia-app/aether";
+
 import {
   TRIP_EMOJI,
   TRIP_GRADIENTS,
   daysUntil,
   formatDateRange,
-  tripDurationDays,
 } from "@/lib/theme";
 import { ScreenGradient } from "@/components/screen-gradient";
+import { lightCardShadow } from "@/lib/light-card-shadow";
 
-import { supabase } from "@/lib/supabase";
 import { deleteTrip, listTripsByUser } from "@/features/trips/repository";
 import {
   getPackingProgressByUser,
   type PackingProgressMap,
 } from "@/features/packing/repository";
 import { useSession } from "@/providers/session-provider";
+import { useTheme } from "@/providers/theme-provider";
 import type { Trip } from "@/types/domain";
 
 function AnimatedProgressBar({
@@ -64,7 +66,7 @@ function AnimatedProgressBar({
   }));
 
   return (
-    <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
+    <View className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/10">
       <RAnimated.View style={barStyle}>
         <LinearGradient
           colors={[...colors]}
@@ -84,7 +86,7 @@ function TripStatusBadge({ trip }: { trip: Trip }) {
   if (trip.endDate < today) {
     return (
       <View className="rounded-md bg-emerald-500/20 px-2 py-0.5">
-        <Caption weight="bold" className="text-[10px] uppercase tracking-wider text-emerald-400">
+        <Caption weight="bold" className="text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
           Completed
         </Caption>
       </View>
@@ -103,7 +105,7 @@ function TripStatusBadge({ trip }: { trip: Trip }) {
 
   return (
     <View className="rounded-md bg-blue-500/20 px-2 py-0.5">
-      <Caption weight="bold" className="text-[10px] uppercase tracking-wider text-blue-400">
+        <Caption weight="bold" className="text-[10px] uppercase tracking-wider text-blue-600 dark:text-blue-400">
         Planning
       </Caption>
     </View>
@@ -121,6 +123,7 @@ function TripCard({
   onPress: () => void;
   onDelete: () => void;
 }) {
+  const { isDarkTheme } = useColorScheme();
   const gradientColors = TRIP_GRADIENTS[trip.tripType] ?? TRIP_GRADIENTS.city;
   const emoji = TRIP_EMOJI[trip.tripType] ?? "✈️";
   const pct =
@@ -158,7 +161,10 @@ function TripCard({
     >
       <Animated.View style={{ transform: [{ scale }] }}>
         <Pressable onPress={onPress} onLongPress={handleLongPress} delayLongPress={400}>
-          <View className="rounded-2xl border border-white/[0.06] bg-[#161616]/90 p-4">
+          <View
+            className="rounded-2xl border border-black/[0.06] bg-white p-4 dark:border-white/[0.06] dark:bg-[#161616]/90"
+            style={isDarkTheme ? undefined : lightCardShadow}
+          >
             <HStack className="items-start justify-between">
               <HStack className="flex-1 items-center gap-3">
                 <LinearGradient
@@ -211,11 +217,11 @@ function TripCard({
 export default function TripsScreen() {
   const router = useRouter();
   const { session } = useSession();
+  const { isDark, toggle } = useTheme();
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [packingProgress, setPackingProgress] = useState<PackingProgressMap>({});
   const [isLoadingTrips, setIsLoadingTrips] = useState(true);
-  const [isSigningOut, setIsSigningOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const hasLoadedOnce = useRef(false);
 
@@ -280,12 +286,9 @@ export default function TripsScreen() {
     }
   }
 
-  async function handleSignOut() {
-    setErrorMessage(null);
-    setIsSigningOut(true);
-    const { error } = await supabase.auth.signOut();
-    if (error) setErrorMessage(error.message);
-    setIsSigningOut(false);
+  function handleToggleTheme() {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggle();
   }
 
   function renderTripCard(trip: Trip) {
@@ -314,11 +317,14 @@ export default function TripsScreen() {
             </VStack>
             <HStack className="items-center gap-2">
               <Pressable
-                className="h-9 w-9 items-center justify-center rounded-lg bg-white/[0.06]"
-                onPress={handleSignOut}
-                disabled={isSigningOut}
+                className="h-9 w-9 items-center justify-center rounded-lg bg-black/[0.04] dark:bg-white/[0.06]"
+                onPress={handleToggleTheme}
               >
-                <IconSymbol name="line.3.horizontal.decrease" size={16} colorScheme="muted-foreground" />
+                <IconSymbol
+                  name={isDark ? "moon.fill" : "sun.max.fill"}
+                  size={16}
+                  colorScheme="muted-foreground"
+                />
               </Pressable>
               <Pressable
                 className="h-9 w-9 items-center justify-center rounded-lg bg-primary"
@@ -381,7 +387,10 @@ export default function TripsScreen() {
 
         {/* Bottom stats */}
         {trips.length > 0 ? (
-          <HStack className="mt-6 items-center justify-center gap-8 rounded-2xl border border-white/[0.06] bg-[#161616]/90 px-6 py-4">
+          <HStack
+            className="mt-6 items-center justify-center gap-8 rounded-2xl border border-black/[0.06] bg-white px-6 py-4 dark:border-white/[0.06] dark:bg-[#161616]/90"
+            style={isDark ? undefined : lightCardShadow}
+          >
             <VStack className="items-center gap-1">
               <Caption color="muted" className="text-[10px] uppercase tracking-wider">
                 Total Trips
@@ -390,7 +399,7 @@ export default function TripsScreen() {
                 {trips.length}
               </Text>
             </VStack>
-            <View className="h-8 w-px bg-white/10" />
+            <View className="h-8 w-px bg-black/[0.06] dark:bg-white/10" />
             <VStack className="items-center gap-1">
               <Caption color="muted" className="text-[10px] uppercase tracking-wider">
                 Countries

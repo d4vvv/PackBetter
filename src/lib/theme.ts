@@ -15,9 +15,16 @@ export const ICON_COLOR = {
 } as const;
 
 export const SCREEN_GRADIENT = {
-  amber: ["rgba(240, 140, 40, 0.18)", "rgba(240, 140, 40, 0.06)", "transparent"],
-  coral: ["rgba(235, 87, 87, 0.14)", "rgba(235, 87, 87, 0.04)", "transparent"],
-  warm: ["rgba(240, 140, 40, 0.16)", "rgba(235, 87, 87, 0.06)", "transparent"],
+  dark: {
+    amber: ["rgba(240, 140, 40, 0.18)", "rgba(240, 140, 40, 0.06)", "transparent"] as const,
+    coral: ["rgba(235, 87, 87, 0.14)", "rgba(235, 87, 87, 0.04)", "transparent"] as const,
+    warm: ["rgba(240, 140, 40, 0.16)", "rgba(235, 87, 87, 0.06)", "transparent"] as const,
+  },
+  light: {
+    amber: ["rgba(240, 140, 40, 0.08)", "rgba(240, 140, 40, 0.03)", "transparent"] as const,
+    coral: ["rgba(235, 87, 87, 0.06)", "rgba(235, 87, 87, 0.02)", "transparent"] as const,
+    warm: ["rgba(240, 140, 40, 0.07)", "rgba(235, 87, 87, 0.03)", "transparent"] as const,
+  },
 } as const;
 
 export const TRIP_GRADIENTS: Record<string, [string, string]> = {

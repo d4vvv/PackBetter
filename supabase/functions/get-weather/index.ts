@@ -28,7 +28,7 @@ interface DayForecast {
   icon: string;
 }
 
-type WeatherHint = "cold" | "mild" | "hot" | "rainy";
+type WeatherHint = "freezing" | "cold" | "cool" | "mild" | "warm" | "hot" | "rainy";
 
 function deriveHint(
   avgTempMin: number,
@@ -41,9 +41,12 @@ function deriveHint(
   if (hasRain) return "rainy";
 
   const avgTemp = (avgTempMin + avgTempMax) / 2;
-  if (avgTemp < 12) return "cold";
-  if (avgTemp > 28) return "hot";
-  return "mild";
+  if (avgTemp <= 0) return "freezing";
+  if (avgTemp <= 10) return "cold";
+  if (avgTemp <= 17) return "cool";
+  if (avgTemp <= 25) return "mild";
+  if (avgTemp <= 32) return "warm";
+  return "hot";
 }
 
 function buildDescription(
@@ -53,14 +56,20 @@ function buildDescription(
 ): string {
   const temp = `${Math.round(avgMin)}–${Math.round(avgMax)}°C`;
   switch (hint) {
+    case "freezing":
+      return `Freezing conditions expected, ${temp}. Pack heavy insulation and thermal layers.`;
     case "cold":
-      return `Cold weather expected, ${temp}. Pack warm layers.`;
+      return `Cold weather expected, ${temp}. Pack warm layers and a winter coat.`;
+    case "cool":
+      return `Cool weather expected, ${temp}. Bring a jacket and layers.`;
+    case "warm":
+      return `Warm weather expected, ${temp}. Pack light clothing and stay hydrated.`;
     case "hot":
       return `Hot weather expected, ${temp}. Pack light clothing and sun protection.`;
     case "rainy":
       return `Rain likely, ${temp}. Bring waterproof gear.`;
     case "mild":
-      return `Mild weather expected, ${temp}.`;
+      return `Mild weather expected, ${temp}. A light layer will do.`;
   }
 }
 

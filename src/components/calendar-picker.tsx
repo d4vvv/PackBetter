@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Caption, HStack, Text } from "@byarcadia-app/aether";
+import { Caption, HStack, Text, useColorScheme } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
 type CalendarPickerProps = {
@@ -43,6 +43,7 @@ export function CalendarPicker({
   onSelectDate,
   minDate,
 }: CalendarPickerProps) {
+  const { isDarkTheme } = useColorScheme();
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
   const [viewMonth, setViewMonth] = useState(now.getMonth());
@@ -81,8 +82,16 @@ export function CalendarPicker({
     return `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   }
 
+  const rangeBandColor = isDarkTheme ? "rgba(240,140,40,0.12)" : "rgba(240,140,40,0.10)";
+  const disabledColor = isDarkTheme ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.2)";
+  const defaultDayColor = isDarkTheme ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.85)";
+  const todayBorderColor = isDarkTheme ? "rgba(240,140,40,0.3)" : "rgba(240,140,40,0.4)";
+
   return (
-    <View className="rounded-3xl border border-white/[0.06] bg-white/[0.04] px-3 pb-5 pt-5">
+    <View
+      className="rounded-3xl border border-black/[0.06] bg-white px-3 pb-5 pt-5 dark:border-white/[0.06] dark:bg-white/[0.04]"
+      style={isDarkTheme ? undefined : { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8 }}
+    >
       {/* Month header */}
       <HStack className="mb-6 items-center justify-between px-2">
         <Pressable onPress={handlePrev} hitSlop={16}>
@@ -130,13 +139,11 @@ export function CalendarPicker({
 
             return (
               <View key={iso} className="flex-1">
-                {/* Range band — only the inner half on start/end cells */}
-                {/* Range band */}
                 {showRangeBand ? (
                   <View
                     className="absolute h-11"
                     style={{
-                      backgroundColor: "rgba(240,140,40,0.12)",
+                      backgroundColor: rangeBandColor,
                       top: 6,
                       left: isRangeStart ? "50%" : 0,
                       right: isRangeEnd ? "50%" : 0,
@@ -160,7 +167,7 @@ export function CalendarPicker({
                       isSelected
                         ? { backgroundColor: "#F08C28" }
                         : isToday && !inRange
-                          ? { borderWidth: 1.5, borderColor: "rgba(240,140,40,0.3)" }
+                          ? { borderWidth: 1.5, borderColor: todayBorderColor }
                           : undefined
                     }
                   >
@@ -171,10 +178,10 @@ export function CalendarPicker({
                         color: isSelected
                           ? "#1a1a1a"
                           : isDisabled
-                            ? "rgba(255,255,255,0.15)"
+                            ? disabledColor
                             : inRange
                               ? "#F08C28"
-                              : "rgba(255,255,255,0.85)",
+                              : defaultDayColor,
                       }}
                     >
                       {day}
