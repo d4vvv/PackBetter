@@ -1,11 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   Animated,
+  Dimensions,
   PanResponder,
   Pressable,
   View,
-  type LayoutChangeEvent,
 } from "react-native";
+import * as Haptics from "expo-haptics";
 import { Caption } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
@@ -15,10 +16,13 @@ type SwipeableRowProps = {
 };
 
 const ACTION_WIDTH = 80;
+const SCREEN_WIDTH = Dimensions.get("window").width;
+const FULL_SWIPE_THRESHOLD = SCREEN_WIDTH * 0.4;
 
 export function SwipeableRow({ onDelete, children }: SwipeableRowProps) {
   const translateX = useRef(new Animated.Value(0)).current;
   const isOpen = useRef(false);
+  const crossedThreshold = useRef(false);
 
   function snapOpen() {
     isOpen.current = true;
@@ -40,24 +44,47 @@ export function SwipeableRow({ onDelete, children }: SwipeableRowProps) {
     }).start();
   }
 
+  function performDelete() {
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Animated.timing(translateX, {
+      toValue: -SCREEN_WIDTH,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      onDelete();
+    });
+  }
+
   const panResponder = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (_, gesture) =>
         Math.abs(gesture.dx) > 10 &&
         Math.abs(gesture.dx) > Math.abs(gesture.dy),
+      onPanResponderGrant: () => {
+        crossedThreshold.current = false;
+      },
       onPanResponderMove: (_, gesture) => {
         const base = isOpen.current ? -ACTION_WIDTH : 0;
         const raw = base + gesture.dx;
-        let next: number;
-        if (raw < -ACTION_WIDTH) {
-          const over = -raw - ACTION_WIDTH;
-          next = -(ACTION_WIDTH + over * 0.3);
-        } else {
-          next = Math.min(0, raw);
+        const clamped = Math.min(0, raw);
+        translateX.setValue(clamped);
+
+        if (-clamped >= FULL_SWIPE_THRESHOLD && !crossedThreshold.current) {
+          crossedThreshold.current = true;
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        } else if (-clamped < FULL_SWIPE_THRESHOLD && crossedThreshold.current) {
+          crossedThreshold.current = false;
         }
-        translateX.setValue(next);
       },
       onPanResponderRelease: (_, gesture) => {
+        const base = isOpen.current ? -ACTION_WIDTH : 0;
+        const displacement = -(base + gesture.dx);
+
+        if (displacement >= FULL_SWIPE_THRESHOLD || gesture.vx < -1.5) {
+          performDelete();
+          return;
+        }
+
         if (isOpen.current) {
           if (gesture.dx > 20 || gesture.vx > 0.3) {
             snapClosed();
@@ -76,18 +103,18 @@ export function SwipeableRow({ onDelete, children }: SwipeableRowProps) {
   ).current;
 
   function handleDelete() {
-    Animated.timing(translateX, {
-      toValue: -400,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      onDelete();
-    });
+    performDelete();
   }
 
   const backgroundOpacity = translateX.interpolate({
-    inputRange: [-ACTION_WIDTH, 0],
-    outputRange: [1, 0],
+    inputRange: [-FULL_SWIPE_THRESHOLD, -ACTION_WIDTH, 0],
+    outputRange: [1, 1, 0],
+    extrapolate: "clamp",
+  });
+
+  const iconScale = translateX.interpolate({
+    inputRange: [-FULL_SWIPE_THRESHOLD, -ACTION_WIDTH, 0],
+    outputRange: [1.3, 1, 0.6],
     extrapolate: "clamp",
   });
 
@@ -97,16 +124,20 @@ export function SwipeableRow({ onDelete, children }: SwipeableRowProps) {
         className="absolute inset-0 items-end justify-center overflow-hidden rounded-2xl bg-destructive"
         style={{ opacity: backgroundOpacity }}
       >
-        <Pressable
-          onPress={handleDelete}
+        <Animated.View
           className="h-full items-center justify-center"
-          style={{ width: ACTION_WIDTH }}
+          style={{ width: ACTION_WIDTH, transform: [{ scale: iconScale }] }}
         >
-          <IconSymbol name="trash.fill" size={20} colorScheme="primary-foreground" />
-          <Caption color="primary-foreground" weight="semibold" className="mt-1">
-            Delete
-          </Caption>
-        </Pressable>
+          <Pressable
+            onPress={handleDelete}
+            className="items-center justify-center"
+          >
+            <IconSymbol name="trash.fill" size={20} colorScheme="primary-foreground" />
+            <Caption color="primary-foreground" weight="semibold" className="mt-1">
+              Delete
+            </Caption>
+          </Pressable>
+        </Animated.View>
       </Animated.View>
 
       <Animated.View

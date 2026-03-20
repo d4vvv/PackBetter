@@ -89,6 +89,7 @@ export async function addPackingItem(args: {
   tripId: string;
   itemName: string;
   quantity: number;
+  weatherTag?: string | null;
 }): Promise<PackingItem> {
   const { data, error } = await supabase
     .from("packing_items")
@@ -98,7 +99,8 @@ export async function addPackingItem(args: {
       item_name: args.itemName,
       quantity: args.quantity,
       is_packed: false,
-      sort_order: Date.now(),
+      sort_order: Math.floor(Date.now() / 1000) % 2_147_483_647,
+      ...(args.weatherTag ? { weather_tag: args.weatherTag } : {}),
     })
     .select("*")
     .single();

@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import {
-  Button,
   Caption,
   ErrorView,
   HStack,
@@ -14,7 +12,7 @@ import {
 } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
-import { TRIP_GRADIENTS } from "@/lib/theme";
+import { PrimaryButton } from "@/components/primary-button";
 import { ScreenGradient } from "@/components/screen-gradient";
 import { createTrip } from "@/features/trips/repository";
 import { useSession } from "@/providers/session-provider";
@@ -89,7 +87,7 @@ export default function CreateTripTypeScreen() {
 
         <VStack className="gap-2">
           <Caption weight="semibold" color="primary" className="uppercase tracking-wide">
-            Step 4 of 4
+            Almost there
           </Caption>
           <Heading variant={1}>What kind?</Heading>
           <Text variant="subhead" color="muted">
@@ -98,76 +96,71 @@ export default function CreateTripTypeScreen() {
         </VStack>
 
         <ScrollView
-          className="mt-8 flex-1"
+          className="mt-6 flex-1"
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
-          contentContainerClassName="gap-3 pb-4"
+          contentContainerClassName="gap-2 pb-4"
         >
           {TRIP_TYPES.map((type) => {
             const isSelected = type === tripType;
-            const colors = TRIP_GRADIENTS[type] ?? TRIP_GRADIENTS.city;
 
             return (
               <Pressable key={type} onPress={() => setTripType(type)}>
-                <LinearGradient
-                  colors={isSelected ? colors : ["transparent", "transparent"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  className={`rounded-2xl border-2 p-4 ${
-                    isSelected ? "border-transparent" : "border-border"
+                <View
+                  className={`rounded-2xl border p-4 ${
+                    isSelected
+                      ? "border-primary bg-primary/10"
+                      : "border-white/[0.06] bg-white/[0.03]"
                   }`}
                 >
                   <HStack className="items-center gap-3">
                     <View
                       className={`h-10 w-10 items-center justify-center rounded-full ${
-                        isSelected ? "bg-white/30" : "bg-surface-secondary"
+                        isSelected ? "bg-primary/20" : "bg-white/[0.06]"
                       }`}
                     >
                       <IconSymbol
                         name={TYPE_ICONS[type]}
                         size={20}
-                        colorScheme={isSelected ? "primary-foreground" : "muted-foreground"}
+                        colorScheme={isSelected ? "primary" : "muted-foreground"}
                       />
                     </View>
-                    <VStack>
-                      <Text
-                        weight="semibold"
-                        className={isSelected ? "text-white" : ""}
-                      >
-                        {TYPE_LABELS[type]}
-                      </Text>
-                    </VStack>
+                    <Text
+                      weight="semibold"
+                      color={isSelected ? "primary" : "default"}
+                      className="flex-1"
+                    >
+                      {TYPE_LABELS[type]}
+                    </Text>
                     {isSelected ? (
-                      <View className="ml-auto">
-                        <IconSymbol
-                          name="checkmark.circle.fill"
-                          size={24}
-                          colorScheme="primary-foreground"
-                        />
-                      </View>
+                      <IconSymbol
+                        name="checkmark.circle.fill"
+                        size={24}
+                        colorScheme="primary"
+                      />
                     ) : null}
                   </HStack>
-                </LinearGradient>
+                </View>
               </Pressable>
             );
           })}
 
-          <VStack className="mt-3 gap-1.5">
-            <Caption weight="medium" color="muted">
+          <VStack className="mt-4 gap-1.5">
+            <Caption weight="medium" color="muted" className="text-[10px] uppercase tracking-wider">
               Anything specific? (optional)
             </Caption>
             <TextInput
-              className="min-h-[100px] rounded-xl border border-border bg-surface-secondary px-4 py-3 text-base text-foreground"
+              className="min-h-[100px] rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 py-3 text-base text-foreground"
               placeholder="e.g. attending a wedding, bringing camera gear, need formal clothes…"
-              placeholderTextColor="#9CA3AF"
+              placeholderTextColor="#6B7280"
               value={notes}
               onChangeText={setNotes}
               multiline
               textAlignVertical="top"
               maxLength={500}
             />
-            <Caption color="muted" className="self-end">
+            <Caption color="muted" className="self-end text-xs">
               {notes.length}/500
             </Caption>
           </VStack>
@@ -178,13 +171,9 @@ export default function CreateTripTypeScreen() {
         </ScrollView>
 
         <View className="pb-8">
-          <Button
-            isLoading={isCreating}
-            onPress={handleCreate}
-            haptics="medium"
-          >
+          <PrimaryButton isLoading={isCreating} onPress={handleCreate}>
             Create Trip
-          </Button>
+          </PrimaryButton>
         </View>
       </View>
     </SafeAreaView>

@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  Button,
   Caption,
   HStack,
   Heading,
@@ -12,6 +11,7 @@ import {
 } from "@byarcadia-app/aether";
 import { IconSymbol } from "@byarcadia-app/aether/icons";
 
+import { PrimaryButton } from "@/components/primary-button";
 import { ScreenGradient } from "@/components/screen-gradient";
 import { TRAVEL_METHODS, type TravelMethod } from "@/types/domain";
 
@@ -74,12 +74,8 @@ export default function CreateTripTravelScreen() {
         </Pressable>
 
         <VStack className="gap-2">
-          <Caption
-            weight="semibold"
-            color="primary"
-            className="uppercase tracking-wide"
-          >
-            Step 3 of 4
+          <Caption weight="semibold" color="primary" className="uppercase tracking-wide">
+            Step 3 of 3
           </Caption>
           <Heading variant={1}>How?</Heading>
           <Text variant="subhead" color="muted">
@@ -87,7 +83,11 @@ export default function CreateTripTravelScreen() {
           </Text>
         </VStack>
 
-        <VStack className="mt-8 gap-3">
+        <ScrollView
+          className="mt-6 flex-1"
+          showsVerticalScrollIndicator={false}
+          contentContainerClassName="gap-2 pb-4"
+        >
           {TRAVEL_METHODS.map((method) => {
             const config = METHOD_CONFIG[method];
             const isSelected = method === travelMethod;
@@ -95,16 +95,16 @@ export default function CreateTripTravelScreen() {
             return (
               <Pressable key={method} onPress={() => setTravelMethod(method)}>
                 <View
-                  className={`rounded-2xl border-2 p-4 ${
+                  className={`rounded-2xl border p-4 ${
                     isSelected
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-surface-secondary"
+                      ? "border-primary bg-primary/10"
+                      : "border-white/[0.06] bg-white/[0.03]"
                   }`}
                 >
                   <HStack className="items-center gap-3">
                     <View
                       className={`h-10 w-10 items-center justify-center rounded-full ${
-                        isSelected ? "bg-primary/15" : "bg-background"
+                        isSelected ? "bg-primary/20" : "bg-white/[0.06]"
                       }`}
                     >
                       <IconSymbol
@@ -120,7 +120,9 @@ export default function CreateTripTravelScreen() {
                       >
                         {config.label}
                       </Text>
-                      <Caption color="muted">{config.subtitle}</Caption>
+                      <Caption color="muted" className="text-xs">
+                        {config.subtitle}
+                      </Caption>
                     </VStack>
                     {isSelected ? (
                       <IconSymbol
@@ -134,12 +136,12 @@ export default function CreateTripTravelScreen() {
               </Pressable>
             );
           })}
-        </VStack>
+        </ScrollView>
 
-        <View className="mt-auto pb-8">
-          <Button onPress={handleContinue} haptics="light">
-            Continue
-          </Button>
+        <View className="pb-8">
+          <PrimaryButton onPress={handleContinue}>
+            Continue →
+          </PrimaryButton>
         </View>
       </View>
     </SafeAreaView>

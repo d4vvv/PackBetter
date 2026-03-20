@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 import Animated, {
   FadeInDown,
-  FadeOutUp,
+  FadeOutDown,
   LinearTransition,
 } from "react-native-reanimated";
 import {
@@ -101,47 +101,53 @@ export function PlaceAutocomplete({
         </TextFieldInput>
       </TextField>
 
-      {showDropdown && suggestions.length > 0 ? (
-        <Animated.View
-          entering={FadeInDown.springify().damping(22).stiffness(180).mass(0.8)}
-          exiting={FadeOutUp.duration(120)}
-          layout={LinearTransition.duration(200)}
-          className="mt-2 overflow-hidden rounded-2xl border border-border bg-surface-secondary"
-        >
-          {suggestions.map((place, index) => (
-            <Animated.View
-              key={place.id}
-              entering={FadeInDown.delay(index * 25).springify().damping(22).stiffness(180).mass(0.8)}
-              layout={LinearTransition.duration(200)}
+      <Animated.View
+        layout={LinearTransition.springify().damping(22).stiffness(180).mass(0.8)}
+        className="mt-2 overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.04]"
+        style={
+          !showDropdown || suggestions.length === 0
+            ? { height: 0, borderWidth: 0, marginTop: 0 }
+            : undefined
+        }
+      >
+        {suggestions.map((place, index) => (
+          <Animated.View
+            key={place.id}
+            entering={FadeInDown.delay(index * 40)
+              .springify()
+              .damping(22)
+              .stiffness(180)
+              .mass(0.8)}
+            exiting={FadeOutDown.duration(150)}
+            layout={LinearTransition.duration(200)}
+          >
+            <Pressable
+              onPress={() => handleSelect(place)}
+              className={`px-4 py-3 active:bg-primary/10 ${
+                index < suggestions.length - 1
+                  ? "border-b border-white/[0.06]"
+                  : ""
+              }`}
             >
-              <Pressable
-                onPress={() => handleSelect(place)}
-                className={`px-4 py-3 active:bg-primary/10 ${
-                  index < suggestions.length - 1
-                    ? "border-b border-border"
-                    : ""
-                }`}
-              >
-                <HStack className="items-center gap-3">
-                  <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/10">
-                    <IconSymbol name="mappin" size={14} colorScheme="primary" />
-                  </View>
-                  <VStack className="flex-1">
-                    <Text weight="medium" numberOfLines={1}>
-                      {place.name}
-                    </Text>
-                    {place.country ? (
-                      <Caption color="muted" numberOfLines={1}>
-                        {place.displayName}
-                      </Caption>
-                    ) : null}
-                  </VStack>
-                </HStack>
-              </Pressable>
-            </Animated.View>
-          ))}
-        </Animated.View>
-      ) : null}
+              <HStack className="items-center gap-3">
+                <View className="h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                  <IconSymbol name="mappin" size={14} colorScheme="primary" />
+                </View>
+                <VStack className="flex-1">
+                  <Text weight="medium" numberOfLines={1}>
+                    {place.name}
+                  </Text>
+                  {place.country ? (
+                    <Caption color="muted" numberOfLines={1}>
+                      {place.displayName}
+                    </Caption>
+                  ) : null}
+                </VStack>
+              </HStack>
+            </Pressable>
+          </Animated.View>
+        ))}
+      </Animated.View>
     </View>
   );
 }
